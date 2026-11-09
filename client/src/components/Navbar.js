@@ -7,6 +7,7 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef();
+  const submitRef = useRef();
   const navigate = useNavigate();
   const loc = useLocation();
 
@@ -23,6 +24,14 @@ export default function Navbar() {
   const submit = (e) => {
     e.preventDefault();
     if (query.trim()) { navigate(`/search?q=${encodeURIComponent(query.trim())}`); setSearchOpen(false); setQuery(''); }
+  };
+
+  // On Fire TV / Silk the on-screen keyboard's Enter key does not always
+  // submit the form. Handle Enter on the input explicitly.
+  const onInputKeyDown = (e) => {
+    if (e.key === 'Enter') submit(e);
+    // Let the Fire TV remote's down arrow jump from the field to the button.
+    if (e.key === 'ArrowDown') { e.preventDefault(); submitRef.current?.focus(); }
   };
 
   return (
@@ -43,8 +52,27 @@ export default function Navbar() {
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{opacity:0.5}}>
                 <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
               </svg>
-              <input ref={inputRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search titles..." className="nav-search-input" />
-              <button type="button" className="nav-close" onClick={()=>setSearchOpen(false)}>✕</button>
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={e=>setQuery(e.target.value)}
+                onKeyDown={onInputKeyDown}
+                placeholder="Search titles..."
+                className="nav-search-input"
+              />
+              <button
+                ref={submitRef}
+                type="submit"
+                className="nav-search-submit"
+                aria-label="Search"
+                onKeyDown={e => { if (e.key === 'ArrowUp') { e.preventDefault(); inputRef.current?.focus(); } }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+                </svg>
+                <span>Search</span>
+              </button>
+              <button type="button" className="nav-close" onClick={()=>setSearchOpen(false)} aria-label="Close search">✕</button>
             </form>
           ) : (
             <button className="nav-search-btn" onClick={()=>setSearchOpen(true)}>
